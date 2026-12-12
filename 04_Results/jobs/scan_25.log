@@ -1,0 +1,5 @@
+[19:48:51] [OK   ] [Django] [SCAN] https://www.djangoproject.com/ -> HTTP 200 (mode=browser)
+[19:48:51] [OK   ] [Django] [MATCH] X -> https://x.com/djangoproject (Footer, html-anchor)
+[19:48:51] [OK   ] [Django] [MATCH] LinkedIn -> https://www.linkedin.com/company/django-software-foundation (Footer, html-anchor)
+[19:48:56] [INFO ] [Django] [SUMMARY] pages_succeeded=1 attempted=1 found=2
+[19:48:56] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Not Found': 4, 'Found': 2}; output=04_Results/jobs/scan_25.csv

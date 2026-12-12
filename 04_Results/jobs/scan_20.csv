@@ -1,0 +1,7 @@
+﻿Company Name,Website,Date Checked,Platform,Status,Profile URL,Found At,Notes
+BBC,https://www.bbc.com/,2026-12-12,YouTube,Found,https://www.youtube.com/@BBC_Global,Other,destination reachable; account ownership not independently confirmed; method=jsonld-sameAs; source=https://www.bbc.com/; HTTP=200; final=https://www.youtube.com/@BBC_Global
+BBC,https://www.bbc.com/,2026-12-12,Instagram,Found,https://www.instagram.com/bbcglobal/,Other,destination reachable; account ownership not independently confirmed; method=jsonld-sameAs; source=https://www.bbc.com/; HTTP=200; final=https://www.instagram.com/bbcglobal/
+BBC,https://www.bbc.com/,2026-12-12,Facebook,Found,https://www.facebook.com/BBCGlobalFB/,Other,destination reachable; account ownership not independently confirmed; method=jsonld-sameAs; source=https://www.bbc.com/; HTTP=200; final=https://www.facebook.com/BBCGlobalFB/
+BBC,https://www.bbc.com/,2026-12-12,LinkedIn,Not Found,,,No qualifying link found on 2 inspected page(s); this is not proof no link exists elsewhere
+BBC,https://www.bbc.com/,2026-12-12,X,Found,https://twitter.com/bbc,Other,destination gated by login/bot check (HTTP 403); published on official site; method=jsonld-sameAs; source=https://www.bbc.com/; HTTP=403; final=https://x.com/bbc
+BBC,https://www.bbc.com/,2026-12-12,Threads,Not Found,,,No qualifying link found on 2 inspected page(s); this is not proof no link exists elsewhere

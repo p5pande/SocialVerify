@@ -1,0 +1,8 @@
+[19:25:03] [OK   ] [GitHub] [SCAN] https://github.com/about -> HTTP 200 (mode=browser)
+[19:25:03] [OK   ] [GitHub] [MATCH] LinkedIn -> https://www.linkedin.com/company/github (Header, html-anchor)
+[19:25:03] [OK   ] [GitHub] [MATCH] Instagram -> https://www.instagram.com/github (Header, html-anchor)
+[19:25:03] [OK   ] [GitHub] [MATCH] YouTube -> https://www.youtube.com/github (Header, html-anchor)
+[19:25:03] [OK   ] [GitHub] [MATCH] X -> https://x.com/github (Header, html-anchor)
+[19:25:10] [OK   ] [GitHub] [SCAN] https://github.com/orgs/community/discussions -> HTTP 200 (mode=browser)
+[19:25:22] [INFO ] [GitHub] [SUMMARY] pages_succeeded=2 attempted=2 found=4
+[19:25:22] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Found': 4, 'Not Found': 2}; output=04_Results/jobs/scan_14.csv

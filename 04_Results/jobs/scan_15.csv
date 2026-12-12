@@ -1,0 +1,7 @@
+﻿Company Name,Website,Date Checked,Platform,Status,Profile URL,Found At,Notes
+Cloudflare,https://www.cloudflare.com/,2026-12-12,YouTube,Not Found,,,No qualifying link found on 2 inspected page(s); this is not proof no link exists elsewhere
+Cloudflare,https://www.cloudflare.com/,2026-12-12,Instagram,Not Found,,,No qualifying link found on 2 inspected page(s); this is not proof no link exists elsewhere
+Cloudflare,https://www.cloudflare.com/,2026-12-12,Facebook,Not Found,,,No qualifying link found on 2 inspected page(s); this is not proof no link exists elsewhere
+Cloudflare,https://www.cloudflare.com/,2026-12-12,LinkedIn,Found,https://www.linkedin.com/company/cloudflare,Other,destination reachable; account ownership not independently confirmed; method=jsonld-sameAs; source=https://www.cloudflare.com/; HTTP=200; final=https://www.linkedin.com/company/cloudflare
+Cloudflare,https://www.cloudflare.com/,2026-12-12,X,Found,https://x.com/cloudflare,Other,destination gated by login/bot check (HTTP 403); published on official site; method=jsonld-sameAs; source=https://www.cloudflare.com/; HTTP=403; final=https://x.com/cloudflare
+Cloudflare,https://www.cloudflare.com/,2026-12-12,Threads,Not Found,,,No qualifying link found on 2 inspected page(s); this is not proof no link exists elsewhere

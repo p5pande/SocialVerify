@@ -1,0 +1,3 @@
+[17:20:55] [INFO ] [Company Name] [SCAN] https://example.com -> HTTP 200
+[17:20:55] [INFO ] [Company Name] [SUMMARY] scanned_pages=1
+[17:20:55] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Not Found': 6}; output=04_Results/social_links_master.csv

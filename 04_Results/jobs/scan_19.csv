@@ -1,0 +1,7 @@
+﻿Company Name,Website,Date Checked,Platform,Status,Profile URL,Found At,Notes
+Khan Academy,https://www.khanacademy.org/,2026-12-12,YouTube,Not Found,,,No qualifying link found on 2 inspected page(s); this is not proof no link exists elsewhere
+Khan Academy,https://www.khanacademy.org/,2026-12-12,Instagram,Found,https://instagram.com/khanacademy,Footer,destination reachable; account ownership not independently confirmed; method=html-anchor; source=https://www.khanacademy.org/; HTTP=200; final=https://www.instagram.com/khanacademy
+Khan Academy,https://www.khanacademy.org/,2026-12-12,Facebook,Found,https://www.facebook.com/khanacademy,Footer,destination reachable; account ownership not independently confirmed; method=html-anchor; source=https://www.khanacademy.org/; HTTP=200; final=https://www.facebook.com/khanacademy
+Khan Academy,https://www.khanacademy.org/,2026-12-12,LinkedIn,Not Found,,,No qualifying link found on 2 inspected page(s); this is not proof no link exists elsewhere
+Khan Academy,https://www.khanacademy.org/,2026-12-12,X,Found,https://twitter.com/khanacademy,Footer,destination gated by login/bot check (HTTP 403); published on official site; method=html-anchor; source=https://www.khanacademy.org/; HTTP=403; final=https://x.com/khanacademy
+Khan Academy,https://www.khanacademy.org/,2026-12-12,Threads,Not Found,,,No qualifying link found on 2 inspected page(s); this is not proof no link exists elsewhere

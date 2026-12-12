@@ -1,0 +1,20 @@
+[19:15:25] [OK   ] [WordPress] [SCAN] https://wordpress.org/ -> HTTP 200 (mode=browser)
+[19:15:25] [OK   ] [WordPress] [MATCH] X -> https://www.x.com/WordPress (Footer, html-anchor)
+[19:15:25] [OK   ] [WordPress] [MATCH] Threads -> https://www.threads.net/@wordpress (Footer, html-anchor)
+[19:15:25] [OK   ] [WordPress] [MATCH] Facebook -> https://www.facebook.com/WordPress/ (Footer, html-anchor)
+[19:15:25] [OK   ] [WordPress] [MATCH] Instagram -> https://www.instagram.com/wordpress/ (Footer, html-anchor)
+[19:15:25] [OK   ] [WordPress] [MATCH] LinkedIn -> https://www.linkedin.com/company/wordpress (Footer, html-anchor)
+[19:15:25] [OK   ] [WordPress] [MATCH] YouTube -> https://www.youtube.com/wordpress (Footer, html-anchor)
+[19:15:32] [OK   ] [WordPress] [SCAN] https://wordpress.org/about/ -> HTTP 200 (mode=browser)
+[19:15:48] [INFO ] [WordPress] [SUMMARY] pages_succeeded=2 attempted=2 found=6
+[19:15:48] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Found': 6}; output=04_Results/audit_wordpress.csv
+[19:17:11] [OK   ] [WordPress] [SCAN] https://wordpress.org/ -> HTTP 200 (mode=browser)
+[19:17:11] [OK   ] [WordPress] [MATCH] X -> https://www.x.com/WordPress (Footer, html-anchor)
+[19:17:11] [OK   ] [WordPress] [MATCH] Threads -> https://www.threads.net/@wordpress (Footer, html-anchor)
+[19:17:11] [OK   ] [WordPress] [MATCH] Facebook -> https://www.facebook.com/WordPress/ (Footer, html-anchor)
+[19:17:11] [OK   ] [WordPress] [MATCH] Instagram -> https://www.instagram.com/wordpress/ (Footer, html-anchor)
+[19:17:11] [OK   ] [WordPress] [MATCH] LinkedIn -> https://www.linkedin.com/company/wordpress (Footer, html-anchor)
+[19:17:11] [OK   ] [WordPress] [MATCH] YouTube -> https://www.youtube.com/wordpress (Footer, html-anchor)
+[19:17:18] [OK   ] [WordPress] [SCAN] https://wordpress.org/about/ -> HTTP 200 (mode=browser)
+[19:17:34] [INFO ] [WordPress] [SUMMARY] pages_succeeded=2 attempted=2 found=6
+[19:17:34] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Found': 6}; output=04_Results/audit_wordpress.csv

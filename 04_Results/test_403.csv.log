@@ -1,0 +1,12 @@
+[19:11:32] [ERROR] [Blocked403Co] [BLOCKED] http://127.0.0.1:8799/blocked-403 -> HTTP 403 access blocked
+[19:11:32] [WARN ] [Blocked403Co] [SUMMARY] All 6 platforms = Website Unavailable (HTTP 403 access blocked)
+[19:11:32] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Website Unavailable': 6}; output=04_Results/test_403.csv
+[19:12:14] [ERROR] [Blocked403Co] [BLOCKED] http://127.0.0.1:8799/blocked-403 -> HTTP 403 access blocked
+[19:12:14] [WARN ] [Blocked403Co] [SUMMARY] All 6 platforms = Website Unavailable (HTTP 403 access blocked)
+[19:12:14] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Website Unavailable': 6}; output=04_Results/test_403.csv
+[19:18:02] [ERROR] [Blocked403Co] [BLOCKED] http://127.0.0.1:8799/blocked-403 -> HTTP 403 access blocked
+[19:18:02] [WARN ] [Blocked403Co] [SUMMARY] All 6 platforms = Website Unavailable (HTTP 403 access blocked)
+[19:18:02] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Website Unavailable': 6}; output=04_Results/test_403.csv
+[19:50:11] [ERROR] [Blocked403Co] [BLOCKED] http://127.0.0.1:8799/blocked-403 -> HTTP 403 access blocked
+[19:50:11] [WARN ] [Blocked403Co] [SUMMARY] All 6 platforms = Website Unavailable (HTTP 403 access blocked)
+[19:50:11] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Website Unavailable': 6}; output=04_Results/test_403.csv

@@ -1,0 +1,7 @@
+﻿Company Name,Website,Date Checked,Platform,Status,Profile URL,Found At,Notes
+groww,https://groww.in/,2026-12-12,YouTube,Found,https://www.youtube.com/channel/UCw5TLrz3qADabwezTEcOmgQ,Other,destination reachable; account ownership not independently confirmed; method=jsonld-sameAs; source=https://groww.in/; HTTP=200; final=https://www.youtube.com/channel/UCw5TLrz3qADabwezTEcOmgQ
+groww,https://groww.in/,2026-12-12,Instagram,Found,https://www.instagram.com/groww_official/,Footer,destination reachable; account ownership not independently confirmed; method=html-anchor; source=https://groww.in/; HTTP=200; final=https://www.instagram.com/groww_official/
+groww,https://groww.in/,2026-12-12,Facebook,Found,https://www.facebook.com/growwapp,Footer,destination reachable; account ownership not independently confirmed; method=html-anchor; source=https://groww.in/; HTTP=200; final=https://www.facebook.com/growwapp
+groww,https://groww.in/,2026-12-12,LinkedIn,Found,https://in.linkedin.com/company/groww.in,Footer,destination reachable; account ownership not independently confirmed; method=html-anchor; source=https://groww.in/; HTTP=200; final=https://in.linkedin.com/company/groww.in
+groww,https://groww.in/,2026-12-12,X,Found,https://twitter.com/_groww,Footer,destination gated by login/bot check (HTTP 403); published on official site; method=html-anchor; source=https://groww.in/; HTTP=403; final=https://x.com/_groww
+groww,https://groww.in/,2026-12-12,Threads,Not Found,,,No qualifying link found on 11 inspected page(s); this is not proof no link exists elsewhere

@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SocialVerify — Website Social Link Finder</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem('sv_theme');
+      if (saved === 'dark' || saved === 'light') {
+        document.documentElement.setAttribute('data-theme', saved);
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/frontend/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="/frontend/js/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-icon" aria-hidden="true">SV</div>
+        <div class="brand-text">
+          <div class="brand-title">SocialVerify</div>
+          <div class="brand-subtitle">Social Link Finder</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard" type="button" title="Dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span class="nav-label">Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="new-scan" type="button" title="New Website Scan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg>
+          <span class="nav-label">New Website Scan</span>
+        </button>
+        <button class="nav-item" data-view="history" type="button" title="Scan History">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span class="nav-label">Scan History</span>
+        </button>
+        <button class="nav-item" data-view="results" type="button" title="Results">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span class="nav-label">Results</span>
+        </button>
+        <button class="nav-item" data-view="reports" type="button" title="Reports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span class="nav-label">Reports</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="icon-btn mobile-only" type="button" aria-label="Toggle Menu">☰</button>
+          <button id="collapseSidebarBtn" class="icon-btn desktop-only" type="button" aria-label="Collapse Sidebar" title="Toggle Sidebar">⇄</button>
+          <div class="topbar-title-group">
+            <span class="breadcrumb">SocialVerify / <span id="breadcrumbPage">Dashboard</span></span>
+            <h1 id="pageTitle" class="page-title">Dashboard</h1>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button id="themeToggleBtn" class="theme-toggle-btn" type="button" aria-label="Switch Light or Dark Theme" title="Switch Light or Dark Theme">
+            <span id="themeToggleIcon" aria-hidden="true">🌙</span>
+            <span id="themeToggleLabel" class="theme-toggle-label">Dark</span>
+          </button>
+          <button id="quickNewScanBtn" class="btn btn-primary btn-sm" type="button">+ New Scan</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+        <!-- VIEW: DASHBOARD -->
+        <section id="view-dashboard" class="view active">
+          <!-- First-Time User Welcome Empty State -->
+          <div id="welcomeEmptyState" class="card welcome-card hidden">
+            <div class="welcome-badge">Welcome to SocialVerify</div>
+            <h2>Find &amp; Verify Company Social Profiles in Seconds</h2>
+            <p class="welcome-text">
+              Enter any company website to automatically discover and verify its official profiles across
+              YouTube, Instagram, Facebook, LinkedIn, X (Twitter), and Threads.
+            </p>
+            <button id="startFirstScanBtn" class="btn btn-primary btn-lg" type="button">Start Your First Scan</button>
+          </div>
+
+          <div id="dashboardContent">
+            <div class="dashboard-toolbar">
+              <span id="dashboardPeriodLabel" class="card-subtitle">Showing all recorded scans</span>
+              <div class="toolbar-actions">
+                <div class="segmented-control" role="group" aria-label="Date Range Filter">
+                  <button class="seg-btn" data-range="7d" type="button">Last 7 days</button>
+                  <button class="seg-btn" data-range="30d" type="button">Last 30 days</button>
+                  <button class="seg-btn" data-range="90d" type="button">Last 90 days</button>
+                  <button class="seg-btn active" data-range="all" type="button">All time</button>
+                </div>
+                <button id="refreshDashboardBtn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+              </div>
+            </div>
+
+            <!-- 4 KPI Cards -->
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-label">Websites Scanned</div>
+                <div id="kpi-websites-scanned" class="kpi-value">0</div>
+                <div class="kpi-desc">Total scan jobs</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Profiles Found</div>
+                <div id="kpi-found" class="kpi-value text-success">0</div>
+                <div class="kpi-desc">Verified social links</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Not Found</div>
+                <div id="kpi-not-found" class="kpi-value">0</div>
+                <div class="kpi-desc">No profile link detected</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Websites Unavailable</div>
+                <div id="kpi-unavailable" class="kpi-value text-danger">0</div>
+                <div class="kpi-desc">Blocked or unreachable</div>
+              </div>
+            </div>
+
+            <!-- 2 Charts -->
+            <div class="dashboard-grid">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2>Platform Results</h2>
+                    <div class="card-subtitle">Status breakdown across all six social platforms</div>
+                  </div>
+                </div>
+                <div class="chart-container">
+                  <canvas id="platformChart"></canvas>
+                  <div id="platformChartEmpty" class="empty-state hidden">No scan data in this period.</div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2>Scan Status</h2>
+                    <div class="card-subtitle">Completion breakdown of website scans</div>
+                  </div>
+                </div>
+                <div class="chart-container">
+                  <canvas id="statusChart"></canvas>
+                  <div id="statusChartEmpty" class="empty-state hidden">No scans recorded in this period.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Scans (Latest 5) -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Recent Scans</h2>
+                  <div class="card-subtitle">Latest 5 website scans</div>
+                </div>
+                <button class="btn btn-ghost btn-sm" data-nav="history" type="button">View All</button>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Company</th>
+                      <th>Status</th>
+                      <th>Profiles Found</th>
+                      <th>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recentScansBody"></tbody>
+                </table>
+              </div>
+              <div id="recentScansEmpty" class="empty-state hidden">No recent scans found.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: NEW WEBSITE SCAN -->
+        <section id="view-new-scan" class="view">
+          <div class="intro-banner card">
+            <h2>How SocialVerify Works</h2>
+            <p class="card-description">
+              Enter a company name and website URL below. SocialVerify scans the site's pages to locate and verify official social media links across YouTube, Instagram, Facebook, LinkedIn, X (Twitter), and Threads.
+            </p>
+          </div>
+
+          <div class="scan-layout">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Start a Website Scan</h2>
+                  <div class="card-subtitle">Fill in the details below to begin scanning</div>
+                </div>
+              </div>
+
+              <form id="newScanForm" class="form-grid" novalidate>
+                <div class="form-group">
+                  <label for="companyName">Company Name <span class="required">*</span></label>
+                  <input type="text" id="companyName" name="company_name" placeholder="e.g., Acme Corporation" maxlength="150" required />
+                  <small class="form-hint">The name used to identify this company in results and reports.</small>
+                </div>
+
+                <div class="form-group">
+                  <label for="websiteUrl">Website URL <span class="required">*</span></label>
+                  <input type="url" id="websiteUrl" name="website_url" placeholder="https://example.com" required />
+                  <small class="form-hint">Enter the full homepage address starting with https:// or http://.</small>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="maxPages">Maximum Pages to Scan</label>
+                    <input type="number" id="maxPages" name="max_pages" min="1" max="50" value="12" required />
+                    <small class="form-hint">Choose between 1 and 50 pages (default is 12).</small>
+                  </div>
+
+                  <div class="form-group toggle-group">
+                    <label for="useBrowser">Browser-Based Scanning</label>
+                    <div class="switch-row">
+                      <label class="switch">
+                        <input type="checkbox" id="useBrowser" name="use_browser" />
+                        <span class="slider"></span>
+                      </label>
+                      <span class="switch-caption">Enable for dynamic sites</span>
+                    </div>
+                    <small class="form-hint">Turn on if the site loads menus or footer links with JavaScript.</small>
+                  </div>
+                </div>
+
+                <div id="scanFormError" class="alert alert-error hidden"></div>
+
+                <div class="form-actions">
+                  <button id="startScanBtn" type="submit" class="btn btn-primary">
+                    <span id="startScanBtnText">Start Scan</span>
+                  </button>
+                  <button id="resetScanBtn" type="button" class="btn btn-secondary">Reset</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Live Scan Status Panel -->
+            <div id="liveScanPanel" class="card hidden">
+              <div class="card-header">
+                <div class="live-title-wrap">
+                  <span id="liveSpinner" class="spinner hidden" aria-hidden="true"></span>
+                  <h2>Live Scan Status</h2>
+                </div>
+                <span id="liveStatusBadge" class="badge">queued</span>
+              </div>
+
+              <div class="live-meta">
+                <div><strong>Scan ID:</strong> <span id="liveJobId">-</span></div>
+                <div><strong>Company:</strong> <span id="liveCompany">-</span></div>
+                <div><strong>Website:</strong> <span id="liveUrl">-</span></div>
+                <div><strong>Started:</strong> <span id="liveStartedAt">-</span></div>
+              </div>
+
+              <div id="liveErrorBox" class="alert alert-error hidden"></div>
+
+              <div class="log-box-wrap">
+                <div class="log-box-label">Scan Progress Log</div>
+                <pre id="liveLogOutput" class="log-box">Waiting for scanner output...</pre>
+              </div>
+
+              <div id="liveResultsPreview" class="hidden">
+                <div class="card-subheader">
+                  <h3>Found Profiles</h3>
+                  <button id="viewFullResultsBtn" type="button" class="btn btn-primary btn-sm">Open in Results</button>
+                </div>
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Platform</th>
+                        <th>Status</th>
+                        <th>Profile URL</th>
+                        <th>Source</th>
+                      </tr>
+                    </thead>
+                    <tbody id="liveResultsBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: SCAN HISTORY -->
+        <section id="view-history" class="view">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Scan History</h2>
+                <div id="historyTotalLabel" class="card-subtitle">0 total scans</div>
+              </div>
+              <button id="refreshHistoryBtn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+            </div>
+
+            <div class="filters-bar">
+              <input type="text" id="historySearch" placeholder="Search company or website..." />
+              <select id="historyStatus" aria-label="Filter by scan status">
+                <option value="">All Statuses</option>
+                <option value="completed">Completed</option>
+                <option value="running">Running</option>
+                <option value="queued">Queued</option>
+                <option value="failed">Failed</option>
+              </select>
+              <input type="date" id="historyDateFrom" title="From Date" aria-label="From Date" />
+              <input type="date" id="historyDateTo" title="To Date" aria-label="To Date" />
+              <select id="historyPerPage" aria-label="Rows per page">
+                <option value="10">10 / page</option>
+                <option value="25">25 / page</option>
+                <option value="50">50 / page</option>
+              </select>
+              <button id="historyClearBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="sortable" data-history-sort="company_name">Company ⇅</th>
+                    <th>Website</th>
+                    <th class="sortable" data-history-sort="created_at">Date ⇅</th>
+                    <th>Status</th>
+                    <th>Profiles Found</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody"></tbody>
+              </table>
+            </div>
+            <div id="historyEmpty" class="empty-state hidden">No scan history matches your filters.</div>
+
+            <div class="pagination-bar">
+              <span id="historyPageInfo">Page 1 of 1 (0 records)</span>
+              <div class="pagination-controls">
+                <button id="historyPrevBtn" class="btn btn-secondary btn-sm" type="button">Previous</button>
+                <button id="historyNextBtn" class="btn btn-secondary btn-sm" type="button">Next</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: RESULTS -->
+        <section id="view-results" class="view">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Verification Results</h2>
+                <div id="resultsTotalLabel" class="card-subtitle">0 total results</div>
+              </div>
+              <div class="header-actions">
+                <span id="resultsFilterBadge" class="badge badge-info hidden"></span>
+                <button id="exportFilteredCsvBtn" class="btn btn-secondary btn-sm" type="button">Export CSV</button>
+                <button id="refreshResultsBtn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+              </div>
+            </div>
+
+            <div class="filters-bar">
+              <input type="text" id="resultsSearch" placeholder="Search company, platform, or profile URL..." />
+              <select id="resultsCompany" aria-label="Filter by company">
+                <option value="">All Companies</option>
+              </select>
+              <select id="resultsPlatform" aria-label="Filter by platform">
+                <option value="">All 6 Platforms</option>
+                <option value="YouTube">YouTube</option>
+                <option value="Instagram">Instagram</option>
+                <option value="Facebook">Facebook</option>
+                <option value="LinkedIn">LinkedIn</option>
+                <option value="X">X (Twitter)</option>
+                <option value="Threads">Threads</option>
+              </select>
+              <select id="resultsStatus" aria-label="Filter by status">
+                <option value="">All Statuses</option>
+                <option value="Found">Found</option>
+                <option value="Not Found">Not Found</option>
+                <option value="Unverified">Unverified</option>
+                <option value="Website Unavailable">Website Unavailable</option>
+              </select>
+              <select id="resultsPerPage" aria-label="Rows per page">
+                <option value="10">10 / page</option>
+                <option value="25" selected>25 / page</option>
+                <option value="50">50 / page</option>
+              </select>
+              <button id="resultsClearBtn" class="btn btn-ghost btn-sm" type="button">Clear Filters</button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="sortable" data-results-sort="company_name">Company ⇅</th>
+                    <th class="sortable" data-results-sort="platform">Platform ⇅</th>
+                    <th class="sortable" data-results-sort="status">Status ⇅</th>
+                    <th>Profile URL</th>
+                    <th>Source</th>
+                    <th>Notes</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="resultsTableBody"></tbody>
+              </table>
+            </div>
+            <div id="resultsEmpty" class="empty-state hidden">
+              No verification results found. Start a website scan to populate results.
+            </div>
+
+            <div class="pagination-bar">
+              <span id="resultsPageInfo">Page 1 of 1 (0 records)</span>
+              <div class="pagination-controls">
+                <button id="resultsPrevBtn" class="btn btn-secondary btn-sm" type="button">Previous</button>
+                <button id="resultsNextBtn" class="btn btn-secondary btn-sm" type="button">Next</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: REPORTS -->
+        <section id="view-reports" class="view">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Summary Reports</h2>
+                <div class="card-subtitle">Company and platform summaries with CSV export</div>
+              </div>
+              <div class="header-actions">
+                <button id="downloadCsvBtn" class="btn btn-primary btn-sm" type="button">Download CSV</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="reports-grid">
+            <div class="card">
+              <div class="card-header">
+                <h2>Company Summary</h2>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Company</th>
+                      <th class="num-col">Found</th>
+                      <th class="num-col">Not Found</th>
+                      <th class="num-col">Unverified</th>
+                      <th class="num-col">Website Unavailable</th>
+                      <th>Scan Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="companySummaryBody"></tbody>
+                </table>
+              </div>
+              <div id="companySummaryEmpty" class="empty-state hidden">No company scan data available.</div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Platform Summary</h2>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Platform</th>
+                      <th class="num-col">Found</th>
+                      <th class="num-col">Not Found</th>
+                      <th class="num-col">Discovery Rate</th>
+                    </tr>
+                  </thead>
+                  <tbody id="platformSummaryBody"></tbody>
+                </table>
+              </div>
+              <div id="platformSummaryEmpty" class="empty-state hidden">No platform data available.</div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal for Deleting Scan History -->
+  <div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <h3 id="confirmModalTitle">Delete Scan Record</h3>
+      <p id="confirmModalText">Are you sure you want to delete this scan and all its verification results? This action cannot be undone.</p>
+      <div class="modal-actions">
+        <button id="confirmCancelBtn" type="button" class="btn btn-secondary">Cancel</button>
+        <button id="confirmDeleteBtn" type="button" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full Verification Note Modal -->
+  <div id="noteModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="noteModalTitle">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <h3 id="noteModalTitle">Verification Notes</h3>
+      <p id="noteModalText"></p>
+      <div class="modal-actions">
+        <button id="noteCloseBtn" type="button" class="btn btn-primary">Close</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

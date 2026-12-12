@@ -1,0 +1,8 @@
+[19:28:36] [OK   ] [BBC] [SCAN] https://www.bbc.com/ -> HTTP 200 (mode=browser)
+[19:28:37] [OK   ] [BBC] [MATCH] Facebook -> https://www.facebook.com/BBCGlobalFB/ (Other, jsonld-sameAs)
+[19:28:37] [OK   ] [BBC] [MATCH] X -> https://twitter.com/bbc (Other, jsonld-sameAs)
+[19:28:37] [OK   ] [BBC] [MATCH] Instagram -> https://www.instagram.com/bbcglobal/ (Other, jsonld-sameAs)
+[19:28:37] [OK   ] [BBC] [MATCH] YouTube -> https://www.youtube.com/@BBC_Global (Other, jsonld-sameAs)
+[19:28:49] [OK   ] [BBC] [SCAN] https://www.bbc.com/news/articles/cq4gnd3v81dro -> HTTP 200 (mode=browser)
+[19:29:02] [INFO ] [BBC] [SUMMARY] pages_succeeded=2 attempted=2 found=4
+[19:29:02] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Found': 4, 'Not Found': 2}; output=04_Results/jobs/scan_20.csv

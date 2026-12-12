@@ -1,0 +1,20 @@
+[19:57:16] [OK   ] [groww] [SCAN] https://groww.in/ -> HTTP 200 (mode=browser)
+[19:57:16] [OK   ] [groww] [MATCH] YouTube -> https://www.youtube.com/channel/UCw5TLrz3qADabwezTEcOmgQ (Other, html-anchor)
+[19:57:16] [OK   ] [groww] [MATCH] X -> https://twitter.com/_groww (Footer, html-anchor)
+[19:57:16] [OK   ] [groww] [MATCH] Instagram -> https://www.instagram.com/groww_official/ (Footer, html-anchor)
+[19:57:16] [OK   ] [groww] [MATCH] Facebook -> https://www.facebook.com/growwapp (Footer, html-anchor)
+[19:57:16] [OK   ] [groww] [MATCH] LinkedIn -> https://in.linkedin.com/company/groww.in (Footer, html-anchor)
+[19:57:16] [OK   ] [groww] [MATCH] YouTube -> https://www.youtube.com/channel/UCw5TLrz3qADabwezTEcOmgQ (Other, jsonld-sameAs)
+[19:57:24] [OK   ] [groww] [SCAN] https://groww.in/mutual-funds/amc -> HTTP 200 (mode=browser)
+[19:57:30] [OK   ] [groww] [SCAN] https://groww.in/help/my-account/searchable/how-to-call-groww-customer-care -> HTTP 200 (mode=browser)
+[19:57:37] [OK   ] [groww] [SCAN] https://groww.in/about-us -> HTTP 200 (mode=browser)
+[19:57:45] [OK   ] [groww] [SCAN] https://groww.in/press -> HTTP 200 (mode=browser)
+[19:57:53] [OK   ] [groww] [SCAN] https://groww.in/stocks/tata-power-company-ltd -> HTTP 200 (mode=browser)
+[19:58:01] [OK   ] [groww] [SCAN] https://groww.in/mutual-funds/the-wealth-company-mid-cap-fund-direct-growth -> HTTP 200 (mode=browser)
+[19:58:09] [WARN ] [groww] [SCAN] Could not scan https://groww.in/mutual-funds/the-wealth-company-mutual-funds: ValueError: HTTP 404 returned by https://groww.in/mutual-funds/the-wealth-company-mutual-funds
+[19:58:18] [OK   ] [groww] [SCAN] https://groww.in/mutual-funds/the-wealth-company-multi-asset-allocation-fund-direct-growth -> HTTP 200 (mode=browser)
+[19:58:26] [OK   ] [groww] [SCAN] https://groww.in/mutual-funds/the-wealth-company-ethical-fund-direct-growth -> HTTP 200 (mode=browser)
+[19:58:34] [OK   ] [groww] [SCAN] https://groww.in/mutual-funds/the-wealth-company-liquid-fund-direct-growth -> HTTP 200 (mode=browser)
+[19:58:43] [OK   ] [groww] [SCAN] https://groww.in/mutual-funds/the-wealth-company-arbitrage-fund-direct-growth -> HTTP 200 (mode=browser)
+[19:58:58] [INFO ] [groww] [SUMMARY] pages_succeeded=11 attempted=12 found=5
+[19:58:58] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Found': 5, 'Not Found': 1}; output=04_Results/jobs/scan_28.csv

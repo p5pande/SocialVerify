@@ -1,7 +1,0 @@
-[19:28:06] [OK   ] [Khan Academy] [SCAN] https://www.khanacademy.org/ -> HTTP 200 (mode=browser)
-[19:28:06] [OK   ] [Khan Academy] [MATCH] Facebook -> https://www.facebook.com/khanacademy (Footer, html-anchor)
-[19:28:06] [OK   ] [Khan Academy] [MATCH] X -> https://twitter.com/khanacademy (Footer, html-anchor)
-[19:28:06] [OK   ] [Khan Academy] [MATCH] Instagram -> https://instagram.com/khanacademy (Footer, html-anchor)
-[19:28:13] [OK   ] [Khan Academy] [SCAN] https://www.khanacademy.org/social-media-challenges-and-opportunities -> HTTP 200 (mode=browser)
-[19:28:21] [INFO ] [Khan Academy] [SUMMARY] pages_succeeded=2 attempted=2 found=3
-[19:28:21] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Not Found': 3, 'Found': 3}; output=04_Results/jobs/scan_19.csv

@@ -1,9 +1,0 @@
-[19:23:36] [OK   ] [Stripe] [SCAN] https://stripe.com/ -> HTTP 200 (mode=browser)
-[19:23:37] [OK   ] [Stripe] [MATCH] X -> https://twitter.com/stripe (Other, jsonld-sameAs)
-[19:23:37] [OK   ] [Stripe] [MATCH] YouTube -> https://youtube.com/@stripe (Other, jsonld-sameAs)
-[19:23:37] [OK   ] [Stripe] [MATCH] LinkedIn -> https://www.linkedin.com/company/stripe/ (Other, jsonld-sameAs)
-[19:23:37] [OK   ] [Stripe] [MATCH] Facebook -> https://www.facebook.com/StripeHQ (Other, jsonld-sameAs)
-[19:23:37] [OK   ] [Stripe] [MATCH] Instagram -> https://www.instagram.com/stripehq/ (Other, jsonld-sameAs)
-[19:23:43] [OK   ] [Stripe] [SCAN] https://stripe.com/in/contact/sales -> HTTP 200 (mode=browser)
-[19:24:00] [INFO ] [Stripe] [SUMMARY] pages_succeeded=2 attempted=2 found=5
-[19:24:00] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Found': 5, 'Not Found': 1}; output=04_Results/jobs/scan_12.csv

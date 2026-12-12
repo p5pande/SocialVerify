@@ -1,6 +1,0 @@
-[19:25:36] [OK   ] [Cloudflare] [SCAN] https://www.cloudflare.com/ -> HTTP 200 (mode=browser)
-[19:25:36] [OK   ] [Cloudflare] [MATCH] LinkedIn -> https://www.linkedin.com/company/cloudflare (Other, jsonld-sameAs)
-[19:25:36] [OK   ] [Cloudflare] [MATCH] X -> https://x.com/cloudflare (Other, jsonld-sameAs)
-[19:25:50] [OK   ] [Cloudflare] [SCAN] https://www.cloudflare.com/resource/contact-enterprise-sales/ -> HTTP 200 (mode=browser)
-[19:25:55] [INFO ] [Cloudflare] [SUMMARY] pages_succeeded=2 attempted=2 found=2
-[19:25:55] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Not Found': 4, 'Found': 2}; output=04_Results/jobs/scan_15.csv

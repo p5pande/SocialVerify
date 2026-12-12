@@ -1,9 +1,0 @@
-[19:27:35] [OK   ] [Figma] [SCAN] https://www.figma.com/ -> HTTP 200 (mode=browser)
-[19:27:35] [OK   ] [Figma] [MATCH] X -> https://x.com/figma (Footer, html-anchor)
-[19:27:35] [OK   ] [Figma] [MATCH] YouTube -> https://www.youtube.com/figmadesign (Footer, html-anchor)
-[19:27:35] [OK   ] [Figma] [MATCH] Instagram -> https://www.instagram.com/figma (Footer, html-anchor)
-[19:27:35] [OK   ] [Figma] [MATCH] Facebook -> https://www.facebook.com/figmadesign (Footer, html-anchor)
-[19:27:35] [OK   ] [Figma] [MATCH] LinkedIn -> https://www.linkedin.com/company/figma (Other, jsonld-sameAs)
-[19:27:42] [OK   ] [Figma] [SCAN] https://www.figma.com/customers/ -> HTTP 200 (mode=browser)
-[19:27:56] [INFO ] [Figma] [SUMMARY] pages_succeeded=2 attempted=2 found=5
-[19:27:56] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Found': 5, 'Not Found': 1}; output=04_Results/jobs/scan_18.csv

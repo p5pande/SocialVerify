@@ -1,7 +1,0 @@
-[19:29:45] [OK   ] [Mozilla] [SCAN] https://www.mozilla.org/en-US/ -> HTTP 200 (mode=browser)
-[19:29:46] [OK   ] [Mozilla] [MATCH] Instagram -> https://www.instagram.com/mozilla/ (Footer, html-anchor)
-[19:29:46] [OK   ] [Mozilla] [MATCH] LinkedIn -> https://www.linkedin.com/company/mozilla-corporation/ (Footer, html-anchor)
-[19:29:46] [OK   ] [Mozilla] [MATCH] YouTube -> https://www.youtube.com/user/firefoxchannel (Footer, html-anchor)
-[19:29:52] [OK   ] [Mozilla] [SCAN] https://www.mozilla.org/en-US/about/ -> HTTP 200 (mode=browser)
-[19:30:04] [INFO ] [Mozilla] [SUMMARY] pages_succeeded=2 attempted=2 found=3
-[19:30:04] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Found': 3, 'Not Found': 3}; output=04_Results/jobs/scan_22.csv

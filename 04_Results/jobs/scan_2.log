@@ -1,3 +1,0 @@
-[17:39:19] [WARN ] [Unreachable Co] [SCAN] Could not scan https://nonexistent-domain-xyz-99999.invalid: ConnectionError: HTTPSConnectionPool(host='nonexistent-domain-xyz-99999.invalid', port=443): Max retries exceeded with url: / (Caused by NameResolutionError("HTTPSConnection(host='nonexistent-domain-xyz-99999.invalid', port=443): Failed to resolve 'nonexistent-domain-xyz-99999.invalid' ([Errno 11001] getaddrinfo failed)"))
-[17:39:19] [INFO ] [Unreachable Co] [SUMMARY] scanned_pages=1
-[17:39:19] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Not Found': 6}; output=04_Results/jobs/scan_2.csv

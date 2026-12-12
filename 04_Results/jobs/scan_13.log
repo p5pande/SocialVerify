@@ -1,9 +1,0 @@
-[19:24:27] [OK   ] [Shopify] [SCAN] https://www.shopify.com/ -> HTTP 200 (mode=browser)
-[19:24:27] [OK   ] [Shopify] [MATCH] Facebook -> https://www.facebook.com/shopify (Footer, html-anchor)
-[19:24:27] [OK   ] [Shopify] [MATCH] X -> https://twitter.com/shopify (Footer, html-anchor)
-[19:24:27] [OK   ] [Shopify] [MATCH] YouTube -> https://www.youtube.com/user/shopify (Footer, html-anchor)
-[19:24:27] [OK   ] [Shopify] [MATCH] Instagram -> https://www.instagram.com/shopify/ (Footer, html-anchor)
-[19:24:27] [OK   ] [Shopify] [MATCH] LinkedIn -> https://www.linkedin.com/company/shopify (Footer, html-anchor)
-[19:24:39] [OK   ] [Shopify] [SCAN] https://www.shopify.com/in/channels -> HTTP 200 (mode=browser)
-[19:24:54] [INFO ] [Shopify] [SUMMARY] pages_succeeded=2 attempted=2 found=5
-[19:24:54] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Found': 5, 'Not Found': 1}; output=04_Results/jobs/scan_13.csv

@@ -1,3 +1,0 @@
-[19:13:16] [ERROR] [Blinkit] [BLOCKED] https://blinkit.com/ -> HTTP 403 access blocked
-[19:13:16] [WARN ] [Blinkit] [SUMMARY] All 6 platforms = Website Unavailable (HTTP 403 access blocked)
-[19:13:16] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Website Unavailable': 6}; output=04_Results/jobs/scan_9.csv

@@ -1,9 +1,0 @@
-[19:26:14] [OK   ] [Atlassian] [SCAN] https://www.atlassian.com/ -> HTTP 200 (mode=browser)
-[19:26:14] [OK   ] [Atlassian] [MATCH] X -> https://x.com/Atlassian (Other, jsonld-sameAs)
-[19:26:14] [OK   ] [Atlassian] [MATCH] LinkedIn -> https://www.linkedin.com/company/atlassian/ (Other, jsonld-sameAs)
-[19:26:14] [OK   ] [Atlassian] [MATCH] Facebook -> https://www.facebook.com/Atlassian (Other, jsonld-sameAs)
-[19:26:14] [OK   ] [Atlassian] [MATCH] Instagram -> https://www.instagram.com/atlassian/ (Other, jsonld-sameAs)
-[19:26:14] [OK   ] [Atlassian] [MATCH] YouTube -> https://www.youtube.com/user/GoAtlassian (Other, jsonld-sameAs)
-[19:26:28] [OK   ] [Atlassian] [SCAN] https://www.atlassian.com/blog/company-news/ai-sdlc -> HTTP 200 (mode=browser)
-[19:26:42] [INFO ] [Atlassian] [SUMMARY] pages_succeeded=2 attempted=2 found=5
-[19:26:42] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Found': 5, 'Not Found': 1}; output=04_Results/jobs/scan_16.csv

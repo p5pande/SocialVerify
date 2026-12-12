@@ -1,9 +1,0 @@
-[19:26:52] [OK   ] [MongoDB] [SCAN] https://www.mongodb.com/ -> HTTP 200 (mode=browser)
-[19:26:52] [OK   ] [MongoDB] [MATCH] LinkedIn -> https://www.linkedin.com/company/mongodbinc/ (Other, jsonld-sameAs)
-[19:26:52] [OK   ] [MongoDB] [MATCH] X -> https://x.com/mongodb?lang=en (Other, jsonld-sameAs)
-[19:26:52] [OK   ] [MongoDB] [MATCH] Facebook -> https://www.facebook.com/MongoDB/ (Other, jsonld-sameAs)
-[19:26:52] [OK   ] [MongoDB] [MATCH] YouTube -> https://www.youtube.com/user/mongodb (Other, jsonld-sameAs)
-[19:26:52] [OK   ] [MongoDB] [MATCH] Instagram -> https://www.instagram.com/mongodb/?hl=en (Other, jsonld-sameAs)
-[19:27:06] [OK   ] [MongoDB] [SCAN] https://www.mongodb.com/products/self-managed/community-edition -> HTTP 200 (mode=browser)
-[19:27:20] [INFO ] [MongoDB] [SUMMARY] pages_succeeded=2 attempted=2 found=5
-[19:27:20] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Found': 5, 'Not Found': 1}; output=04_Results/jobs/scan_17.csv

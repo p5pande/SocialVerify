@@ -1,4 +1,0 @@
-[17:46:19] [INFO ] [Python Software Foundation] [SCAN] https://www.python.org -> HTTP 200
-[17:46:20] [INFO ] [Python Software Foundation] [SCAN] https://www.python.org/about/ -> HTTP 200
-[17:46:29] [INFO ] [Python Software Foundation] [SUMMARY] scanned_pages=2
-[17:46:29] [INFO ] [ALL] [SUMMARY] companies=1 status_counts={'Not Found': 4, 'Unverified': 1, 'Found': 1}; output=04_Results/jobs/scan_5.csv

@@ -94,4 +94,4 @@ def main(path):
     return 0 if errors == 0 else 1
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "04_Results/social_links_master.csv"))
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "02_Results/social_links_master.csv"))

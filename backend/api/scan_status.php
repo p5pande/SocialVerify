@@ -30,8 +30,9 @@ if (!$scan) {
 $liveLog = '';
 if (!empty($scan['log_path'])) {
     $absLog = realpath(PROJECT_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $scan['log_path']));
-    $jobsRoot = realpath(PROJECT_ROOT . DIRECTORY_SEPARATOR . '04_Results');
-    if ($absLog && $jobsRoot && strpos($absLog, $jobsRoot) === 0 && is_file($absLog)) {
+    $jobsRoot = realpath(PROJECT_ROOT . DIRECTORY_SEPARATOR . '02_Results' . DIRECTORY_SEPARATOR . 'jobs');
+    $jobsRootPrefix = $jobsRoot ? rtrim($jobsRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR : '';
+    if ($absLog && $jobsRootPrefix !== '' && strpos($absLog, $jobsRootPrefix) === 0 && is_file($absLog)) {
         $liveLog = file_get_contents($absLog) ?: '';
     }
 }

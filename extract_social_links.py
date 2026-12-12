@@ -587,8 +587,8 @@ def main():
     ap.add_argument("--input")
     ap.add_argument("--browser", action="store_true")
     ap.add_argument("--max-pages", type=int, default=MAX_PAGES)
-    ap.add_argument("--out", default="04_Results/social_links_master.csv")
-    ap.add_argument("--log", default="04_Results/run_log.txt")
+    ap.add_argument("--out", default="02_Results/social_links_master.csv")
+    ap.add_argument("--log", default="02_Results/run_log.txt")
     args = ap.parse_args()
     if args.max_pages < 1 or args.max_pages > 50:
         ap.error("--max-pages must be between 1 and 50")

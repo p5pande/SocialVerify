@@ -83,8 +83,8 @@ function create_scan_job(PDO $pdo, string $companyName, string $websiteUrl, int 
     ]);
     $jobId = (int)$pdo->lastInsertId();
 
-    $relCsv = '04_Results/jobs/scan_' . $jobId . '.csv';
-    $relLog = '04_Results/jobs/scan_' . $jobId . '.log';
+    $relCsv = '02_Results/jobs/scan_' . $jobId . '.csv';
+    $relLog = '02_Results/jobs/scan_' . $jobId . '.log';
     $update = $pdo->prepare('UPDATE scans SET csv_path = :csv, log_path = :log WHERE id = :id');
     $update->execute([
         ':csv' => $relCsv,
@@ -105,7 +105,7 @@ function launch_background_worker(int $jobId): bool
         return false;
     }
 
-    $jobsDir = PROJECT_ROOT . DIRECTORY_SEPARATOR . '04_Results' . DIRECTORY_SEPARATOR . 'jobs';
+    $jobsDir = PROJECT_ROOT . DIRECTORY_SEPARATOR . '02_Results' . DIRECTORY_SEPARATOR . 'jobs';
     if (!is_dir($jobsDir)) {
         mkdir($jobsDir, 0775, true);
     }
@@ -164,8 +164,8 @@ function run_scanner_process(PDO $pdo, int $jobId): void
         return;
     }
 
-    $relCsvPath = $scan['csv_path'] ?: ('04_Results/jobs/scan_' . $jobId . '.csv');
-    $relLogPath = $scan['log_path'] ?: ('04_Results/jobs/scan_' . $jobId . '.log');
+    $relCsvPath = $scan['csv_path'] ?: ('02_Results/jobs/scan_' . $jobId . '.csv');
+    $relLogPath = $scan['log_path'] ?: ('02_Results/jobs/scan_' . $jobId . '.log');
     $absCsvPath = PROJECT_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relCsvPath);
 
     $jobsDir = dirname($absCsvPath);

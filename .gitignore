@@ -1,26 +1,50 @@
-@'
 # Python
 __pycache__/
 *.py[cod]
+*.pyo
 venv/
 .venv/
 env/
+.env/
 
 # Secrets
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.secret
+secrets/
 
-# Logs and temporary files
-*.log
-*.tmp
+# Python cache and temporary files
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+*.tmp
+*.temp
+*.log
 .playwright/
 
-# Local database
+# Local database files and backups
 *.sqlite
 *.sqlite3
 *.db
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3-shm
+*.sqlite3-wal
+*.db-shm
+*.db-wal
+*.sqlite.backup
+*.sqlite3.backup
+*.db.backup
+*.sqlite.bak
+*.sqlite3.bak
+*.db.bak
+/backend/config/database.php.backup
 
 # Node
 node_modules/
@@ -31,4 +55,3 @@ frontend/node_modules/
 .idea/
 .DS_Store
 Thumbs.db
-'@ | Set-Content .gitignore

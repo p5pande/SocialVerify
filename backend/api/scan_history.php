@@ -121,12 +121,13 @@ if ($method === 'DELETE' || $method === 'POST') {
     $del = $pdo->prepare('DELETE FROM scans WHERE id = :id');
     $del->execute([':id' => $jobId]);
 
-    $jobsRoot = realpath(PROJECT_ROOT . DIRECTORY_SEPARATOR . '04_Results' . DIRECTORY_SEPARATOR . 'jobs');
+    $jobsRoot = realpath(PROJECT_ROOT . DIRECTORY_SEPARATOR . '02_Results' . DIRECTORY_SEPARATOR . 'jobs');
     if ($jobsRoot) {
         foreach (['csv_path', 'log_path'] as $col) {
             if (!empty($scan[$col])) {
                 $target = realpath(PROJECT_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $scan[$col]));
-                if ($target && strpos($target, $jobsRoot) === 0 && is_file($target)) {
+                $jobsRootPrefix = rtrim($jobsRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+                if ($target && strpos($target, $jobsRootPrefix) === 0 && is_file($target)) {
                     @unlink($target);
                 }
             }

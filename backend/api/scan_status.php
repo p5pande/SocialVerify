@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/security.php';
+require_once __DIR__ . '/../services/scanner.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     json_error('Method not allowed.', 405);
@@ -19,9 +20,7 @@ if ($jobId <= 0) {
 }
 
 $pdo = get_db();
-$stmt = $pdo->prepare('SELECT * FROM scans WHERE id = :id');
-$stmt->execute([':id' => $jobId]);
-$scan = $stmt->fetch();
+$scan = refresh_scan_process_state($pdo, $jobId);
 
 if (!$scan) {
     json_error('Scan job not found.', 404);

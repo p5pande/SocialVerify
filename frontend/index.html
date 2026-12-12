@@ -253,7 +253,13 @@
                   <span id="liveSpinner" class="spinner hidden" aria-hidden="true"></span>
                   <h2>Live Scan Status</h2>
                 </div>
-                <span id="liveStatusBadge" class="badge">queued</span>
+                <div class="header-actions">
+                  <span id="liveStatusBadge" class="badge">queued</span>
+                  <button id="livePauseBtn" class="btn btn-secondary btn-sm hidden" data-scan-action="pause" type="button">Pause</button>
+                  <button id="liveResumeBtn" class="btn btn-secondary btn-sm hidden" data-scan-action="resume" type="button">Resume</button>
+                  <button id="liveStopBtn" class="btn btn-secondary btn-sm hidden" data-scan-action="stop" type="button">Stop</button>
+                  <button id="liveDeleteBtn" class="btn btn-danger btn-sm hidden" data-scan-action="delete" type="button">Delete</button>
+                </div>
               </div>
 
               <div class="live-meta">
@@ -310,6 +316,10 @@
                 <option value="">All Statuses</option>
                 <option value="completed">Completed</option>
                 <option value="running">Running</option>
+                <option value="pausing">Pausing</option>
+                <option value="paused">Paused</option>
+                <option value="stopping">Stopping</option>
+                <option value="stopped">Stopped</option>
                 <option value="queued">Queued</option>
                 <option value="failed">Failed</option>
               </select>
@@ -486,7 +496,7 @@
     </div>
   </div>
 
-  <!-- Confirmation Modal for Deleting Scan History -->
+  <!-- Confirmation Modal for Scan Actions -->
   <div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
     <div class="modal-backdrop"></div>
     <div class="modal-card">

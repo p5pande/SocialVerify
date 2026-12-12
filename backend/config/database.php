@@ -60,6 +60,9 @@ function initialize_schema(PDO $pdo): void
             stdout_log TEXT,
             stderr_log TEXT,
             error_message TEXT,
+            stop_requested INTEGER NOT NULL DEFAULT 0,
+            checkpoint_json TEXT,
+            worker_token TEXT,
             created_at TEXT NOT NULL,
             started_at TEXT,
             completed_at TEXT
@@ -94,6 +97,25 @@ function initialize_schema(PDO $pdo): void
             value TEXT NOT NULL
         );
     ");
+
+    $pdo->exec('BEGIN IMMEDIATE');
+    try {
+        $columns = $pdo->query('PRAGMA table_info(scans)')->fetchAll(PDO::FETCH_COLUMN, 1);
+        $migrations = [
+            'stop_requested' => 'INTEGER NOT NULL DEFAULT 0',
+            'checkpoint_json' => 'TEXT',
+            'worker_token' => 'TEXT',
+        ];
+        foreach ($migrations as $column => $definition) {
+            if (!in_array($column, $columns, true)) {
+                $pdo->exec("ALTER TABLE scans ADD COLUMN {$column} {$definition}");
+            }
+        }
+        $pdo->exec('COMMIT');
+    } catch (Throwable $e) {
+        $pdo->exec('ROLLBACK');
+        throw $e;
+    }
 
     $defaults = [
         'default_max_pages' => '12',

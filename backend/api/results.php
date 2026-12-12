@@ -80,9 +80,10 @@ $offset = ($page - 1) * $perPage;
 
 $orderBy = $sortByKey === 'id' ? 'r.scan_id DESC, r.id ASC' : "{$sortCol} {$sortDir}, r.scan_id DESC, r.id ASC";
 
-$sql = "SELECT r.id, r.scan_id, r.company_name, r.website, r.date_checked,
+$sql = "SELECT r.id, r.scan_id, s.status AS scan_status, r.company_name, r.website, r.date_checked,
                r.platform, r.status, r.profile_url, r.found_at, r.notes, r.created_at
-        FROM scan_results r{$whereSql}
+        FROM scan_results r
+        JOIN scans s ON s.id = r.scan_id{$whereSql}
         ORDER BY {$orderBy}
         LIMIT :limit OFFSET :offset";
 
@@ -94,6 +95,17 @@ $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
 $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
 $stmt->execute();
 $results = $stmt->fetchAll();
+$scanStates = [];
+foreach ($results as &$result) {
+    $resultScanId = (int)$result['scan_id'];
+    if (!array_key_exists($resultScanId, $scanStates)) {
+        $scanStates[$resultScanId] = refresh_scan_process_state($pdo, $resultScanId);
+    }
+    if ($scanStates[$resultScanId]) {
+        $result['scan_status'] = $scanStates[$resultScanId]['status'];
+    }
+}
+unset($result);
 
 $companies = $pdo->query('SELECT DISTINCT company_name FROM scan_results ORDER BY LOWER(company_name) ASC')->fetchAll(PDO::FETCH_COLUMN);
 

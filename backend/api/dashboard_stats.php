@@ -51,7 +51,7 @@ $scanStmt = $pdo->prepare("
         SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed_scans,
         SUM(CASE WHEN status = 'running' THEN 1 ELSE 0 END) AS running_scans,
         SUM(CASE WHEN status = 'queued' THEN 1 ELSE 0 END) AS queued_scans,
-        SUM(CASE WHEN status IN ('queued', 'running') THEN 1 ELSE 0 END) AS active_scans
+        SUM(CASE WHEN status IN ('queued', 'running', 'pausing', 'paused', 'stopping') THEN 1 ELSE 0 END) AS active_scans
     FROM scans
     {$scanWhere}
 ");

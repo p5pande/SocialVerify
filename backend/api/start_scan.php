@@ -37,7 +37,7 @@ if ($active !== null) {
 
 $jobId = create_scan_job($pdo, $companyName, $websiteUrl, $useBrowser, $maxPages);
 
-if (!launch_background_worker($jobId)) {
+if (!launch_background_worker($pdo, $jobId)) {
     mark_scan_failed($pdo, $jobId, 'Failed to launch background scan worker.', '', '');
     json_error('Failed to launch background scan worker.', 500, ['job_id' => $jobId]);
 }

@@ -8,11 +8,19 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/security.php';
+require_once __DIR__ . '/../services/scanner.php';
 
 $pdo = get_db();
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
+    $activeIds = $pdo->query("
+        SELECT id FROM scans WHERE status IN ('queued', 'running', 'pausing', 'paused', 'stopping')
+    ")->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($activeIds as $activeId) {
+        refresh_scan_process_state($pdo, (int)$activeId);
+    }
+
     $search = trim((string)($_GET['search'] ?? ''));
     $status = trim((string)($_GET['status'] ?? ''));
     $dateFrom = trim((string)($_GET['date_from'] ?? ''));
@@ -43,7 +51,7 @@ if ($method === 'GET') {
         $params[':search'] = '%' . $search . '%';
     }
 
-    if ($status !== '' && in_array($status, ['queued', 'running', 'completed', 'failed'], true)) {
+    if ($status !== '' && in_array($status, ['queued', 'running', 'pausing', 'paused', 'stopping', 'completed', 'failed', 'stopped'], true)) {
         $where[] = 'status = :status';
         $params[':status'] = $status;
     }
@@ -106,20 +114,27 @@ if ($method === 'DELETE' || $method === 'POST') {
         json_error('Valid scan ID is required for deletion.', 400);
     }
 
-    $stmt = $pdo->prepare('SELECT id, status, csv_path, log_path FROM scans WHERE id = :id');
-    $stmt->execute([':id' => $jobId]);
-    $scan = $stmt->fetch();
+    $scan = refresh_scan_process_state($pdo, $jobId);
 
     if (!$scan) {
         json_error('Scan record not found.', 404);
     }
 
-    if (in_array($scan['status'], ['queued', 'running'], true)) {
-        json_error('Cannot delete an active scan while it is running.', 409);
+    if (in_array($scan['status'], ['queued', 'running', 'pausing', 'paused', 'stopping'], true)
+        || scan_process_is_active($jobId, 'worker')
+        || scan_process_is_active($jobId, 'python')) {
+        json_error('Cannot delete an active scan; stop it and wait until its worker has exited.', 409);
     }
 
-    $del = $pdo->prepare('DELETE FROM scans WHERE id = :id');
+    if (!in_array($scan['status'], ['completed', 'failed', 'stopped'], true)) {
+        json_error('Only completed, failed, or stopped scans can be deleted.', 409);
+    }
+
+    $del = $pdo->prepare("DELETE FROM scans WHERE id = :id AND status IN ('completed', 'failed', 'stopped')");
     $del->execute([':id' => $jobId]);
+    if ($del->rowCount() !== 1) {
+        json_error('The scan state changed before it could be deleted.', 409);
+    }
 
     $jobsRoot = realpath(PROJECT_ROOT . DIRECTORY_SEPARATOR . '02_Results' . DIRECTORY_SEPARATOR . 'jobs');
     if ($jobsRoot) {
@@ -127,10 +142,16 @@ if ($method === 'DELETE' || $method === 'POST') {
             if (!empty($scan[$col])) {
                 $target = realpath(PROJECT_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $scan[$col]));
                 $jobsRootPrefix = rtrim($jobsRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
-                if ($target && strpos($target, $jobsRootPrefix) === 0 && is_file($target)) {
-                    @unlink($target);
+                if ($target && strpos($target, $jobsRootPrefix) === 0 && is_file($target) && !unlink($target)) {
+                    json_error('The scan was deleted, but a related file could not be removed.', 500);
                 }
             }
+        }
+    }
+    foreach (['worker', 'python'] as $process) {
+        $lockPath = scan_process_lock_path($jobId, $process);
+        if (is_file($lockPath) && !unlink($lockPath)) {
+            json_error('The scan was deleted, but a related process lock file could not be removed.', 500);
         }
     }
 

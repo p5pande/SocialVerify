@@ -12,6 +12,8 @@
     activeJobId: null,
     selectedScanIdForResults: null,
     pendingDeleteId: null,
+    pendingStopId: null,
+    pendingStopName: '',
     charts: {
       platform: null,
       status: null,
@@ -78,6 +80,27 @@
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-');
     return `<span class="badge badge-${slug}">${escapeHtml(status)}</span>`;
+  }
+
+  function scanActionButtons(status, id, companyName) {
+    const scanId = Number(id);
+    const safeName = escapeHtml(companyName);
+    const button = (action, label, style = 'btn-secondary') =>
+      `<button class="btn ${style} btn-sm" data-action="scan-${action}" data-id="${scanId}" data-name="${safeName}" type="button">${label}</button>`;
+
+    if (status === 'running') {
+      return button('pause', 'Pause') + button('stop', 'Stop');
+    }
+    if (status === 'queued' || status === 'pausing') {
+      return button('stop', 'Stop');
+    }
+    if (status === 'paused') {
+      return button('resume', 'Resume') + button('stop', 'Stop');
+    }
+    if (['completed', 'failed', 'stopped'].includes(status)) {
+      return button('delete', 'Delete', 'btn-danger');
+    }
+    return '';
   }
 
   function showToast(message, type = 'info') {
@@ -436,6 +459,25 @@
     }
   }
 
+  function updateLiveScanControls(scan) {
+    const active = ['queued', 'running', 'pausing', 'paused', 'stopping'].includes(scan.status);
+    const buttons = {
+      pause: document.getElementById('livePauseBtn'),
+      resume: document.getElementById('liveResumeBtn'),
+      stop: document.getElementById('liveStopBtn'),
+      delete: document.getElementById('liveDeleteBtn'),
+    };
+    Object.values(buttons).forEach((button) => {
+      button.dataset.id = String(scan.id);
+      button.dataset.name = scan.company_name;
+    });
+    buttons.pause.classList.toggle('hidden', scan.status !== 'running');
+    buttons.resume.classList.toggle('hidden', scan.status !== 'paused');
+    buttons.stop.classList.toggle('hidden', !['queued', 'running', 'pausing', 'paused'].includes(scan.status));
+    buttons.delete.classList.toggle('hidden', !['completed', 'failed', 'stopped'].includes(scan.status));
+    return active;
+  }
+
   function startPollingScan(jobId) {
     stopPolling();
     state.activeJobId = jobId;
@@ -461,10 +503,10 @@
         badge.textContent = s.status;
 
         const spinner = document.getElementById('liveSpinner');
-        const isRunning = s.status === 'queued' || s.status === 'running';
-        spinner.classList.toggle('hidden', !isRunning);
+        const isActive = updateLiveScanControls(s);
+        spinner.classList.toggle('hidden', !['queued', 'running', 'pausing', 'stopping'].includes(s.status));
 
-        const logText = s.live_log || s.stdout_log || (isRunning ? 'Scanning website...' : 'No log output.');
+        const logText = s.live_log || s.stdout_log || (isActive ? 'Scanning website...' : 'No log output.');
         const logEl = document.getElementById('liveLogOutput');
         logEl.textContent = logText;
         logEl.scrollTop = logEl.scrollHeight;
@@ -475,7 +517,7 @@
           errEl.classList.remove('hidden');
         }
 
-        if (!isRunning) {
+        if (!isActive) {
           stopPolling();
           if (data.results && data.results.length > 0) {
             renderLiveResultsPreview(data.results, s.id);
@@ -484,6 +526,8 @@
             showToast(`Scan #${s.id} completed (${s.links_found} profiles found).`, 'success');
           } else if (s.status === 'failed') {
             showToast(`Scan #${s.id} failed: ${s.error_message || 'Check error details.'}`, 'error');
+          } else if (s.status === 'stopped') {
+            showToast(`Scan #${s.id} stopped. Collected results were preserved.`, 'info');
           }
         }
       } catch (err) {
@@ -571,7 +615,7 @@
           <td>
             <div class="header-actions">
               <button class="btn btn-ghost btn-sm" data-action="view-results" data-id="${Number(s.id)}" type="button">View Results</button>
-              <button class="btn btn-secondary btn-sm" data-action="delete-scan" data-id="${Number(s.id)}" data-name="${escapeHtml(s.company_name)}" type="button">Delete</button>
+              ${scanActionButtons(s.status, s.id, s.company_name)}
             </div>
           </td>
         </tr>
@@ -582,15 +626,77 @@
   }
 
   function openDeleteModal(scanId, companyName) {
+    state.pendingStopId = null;
+    state.pendingStopName = '';
     state.pendingDeleteId = scanId;
+    document.getElementById('confirmModalTitle').textContent = 'Delete Scan Record';
     document.getElementById('confirmModalText').textContent =
       `Are you sure you want to delete scan #${scanId} for "${companyName}" and all its verification results?`;
+    document.getElementById('confirmDeleteBtn').textContent = 'Delete';
     document.getElementById('confirmModal').classList.remove('hidden');
+  }
+
+  function openStopModal(scanId, companyName) {
+    state.pendingDeleteId = null;
+    state.pendingStopId = scanId;
+    state.pendingStopName = companyName;
+    document.getElementById('confirmModalTitle').textContent = 'Stop Scan';
+    document.getElementById('confirmModalText').textContent =
+      `Stop scan #${scanId} for "${companyName}"? Results collected so far will be preserved.`;
+    document.getElementById('confirmDeleteBtn').textContent = 'Stop Scan';
+    document.getElementById('confirmModal').classList.remove('hidden');
+  }
+
+  async function runScanAction(scanId, action, companyName, button = null, confirmed = false) {
+    if (action === 'delete') {
+      openDeleteModal(scanId, companyName);
+      return;
+    }
+    if (action === 'stop' && !confirmed) {
+      openStopModal(scanId, companyName);
+      return;
+    }
+
+    if (button) button.disabled = true;
+    try {
+      const data = await apiMutate('scan_control.php', 'POST', { id: scanId, action });
+      const status = data.scan.status;
+      if (action === 'pause') {
+        showToast(`Pause requested for scan #${scanId}.`, 'info');
+      } else if (action === 'resume') {
+        showToast(`Scan #${scanId} resumed.`, 'success');
+      } else if (status === 'stopping') {
+        showToast(`Stop requested for scan #${scanId}; waiting for the current operation to finish.`, 'info');
+      } else {
+        showToast(`Scan #${scanId} stopped.`, 'success');
+      }
+
+      if (state.currentView === 'history') await loadHistory();
+      if (state.currentView === 'results') await loadResults();
+    } catch (err) {
+      showToast(err.message, 'error');
+      if (state.currentView === 'history') await loadHistory();
+      if (state.currentView === 'results') await loadResults();
+    } finally {
+      if (button) button.disabled = false;
+    }
   }
 
   function closeDeleteModal() {
     state.pendingDeleteId = null;
+    state.pendingStopId = null;
+    state.pendingStopName = '';
+    document.getElementById('confirmModalTitle').textContent = 'Delete Scan Record';
+    document.getElementById('confirmDeleteBtn').textContent = 'Delete';
     document.getElementById('confirmModal').classList.add('hidden');
+  }
+
+  async function confirmStopScan() {
+    if (!state.pendingStopId) return;
+    const id = state.pendingStopId;
+    const companyName = state.pendingStopName;
+    closeDeleteModal();
+    await runScanAction(id, 'stop', companyName, null, true);
   }
 
   async function confirmDeleteScan() {
@@ -600,7 +706,12 @@
       await apiMutate(`scan_history.php?id=${encodeURIComponent(id)}`, 'DELETE', { id });
       closeDeleteModal();
       showToast(`Deleted scan #${id}.`, 'success');
-      loadHistory();
+      if (state.activeJobId === id) {
+        stopPolling();
+        state.activeJobId = null;
+        document.getElementById('liveScanPanel').classList.add('hidden');
+      }
+      await Promise.all([loadHistory(), loadResults()]);
     } catch (err) {
       closeDeleteModal();
       showToast(err.message, 'error');
@@ -666,12 +777,21 @@
       }
 
       emptyEl.classList.add('hidden');
+      const scanIdsRendered = new Set();
       tbody.innerHTML = data.results.map((r) => {
         const noteStr = r.notes || '—';
         const showMore = noteStr.length > 55;
         const openBtn = isSafeHttpUrl(r.profile_url)
           ? `<a class="btn btn-ghost btn-xs" href="${escapeHtml(r.profile_url)}" target="_blank" rel="noopener noreferrer">Open Profile</a>`
           : '<span class="text-muted">—</span>';
+        const scanId = Number(r.scan_id);
+        const scanActions = scanIdsRendered.has(scanId)
+          ? ''
+          : `<div class="scan-row-actions">
+              <span>Scan #${scanId} ${statusBadge(r.scan_status)}</span>
+              <div class="scan-action-buttons">${scanActionButtons(r.scan_status, scanId, r.company_name)}</div>
+            </div>`;
+        scanIdsRendered.add(scanId);
 
         return `
           <tr>
@@ -684,7 +804,12 @@
               <span class="note-preview" title="${escapeHtml(noteStr)}">${escapeHtml(noteStr)}</span>
               ${showMore ? `<button class="btn btn-ghost btn-xs" data-note="${escapeHtml(noteStr)}" type="button">View</button>` : ''}
             </td>
-            <td>${openBtn}</td>
+            <td>
+              <div class="scan-row-actions">
+                ${openBtn}
+                ${scanActions}
+              </div>
+            </td>
           </tr>
         `;
       }).join('');
@@ -786,6 +911,16 @@
     // New Scan Form
     document.getElementById('newScanForm').addEventListener('submit', handleStartScan);
     document.getElementById('resetScanBtn').addEventListener('click', resetScanForm);
+    document.getElementById('liveScanPanel').addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-scan-action]');
+      if (!button || !state.activeJobId) return;
+      runScanAction(
+        Number(button.dataset.id || state.activeJobId),
+        button.dataset.scanAction,
+        button.dataset.name || document.getElementById('liveCompany').textContent,
+        button,
+      );
+    });
 
     // Scan History Filters, Sorting & Pagination
     document.getElementById('refreshHistoryBtn').addEventListener('click', (event) => {
@@ -847,13 +982,19 @@
         state.selectedScanIdForResults = id;
         state.results.page = 1;
         switchView('results');
-      } else if (action === 'delete-scan') {
-        openDeleteModal(id, btn.dataset.name || '');
+      } else if (action.startsWith('scan-')) {
+        runScanAction(id, action.slice(5), btn.dataset.name || '', btn);
       }
     });
 
     document.getElementById('confirmCancelBtn').addEventListener('click', closeDeleteModal);
-    document.getElementById('confirmDeleteBtn').addEventListener('click', confirmDeleteScan);
+    document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+      if (state.pendingStopId) {
+        confirmStopScan();
+      } else {
+        confirmDeleteScan();
+      }
+    });
 
     // Results Filters, Sorting, Pagination & Note Modal
     document.getElementById('refreshResultsBtn').addEventListener('click', (event) => {
@@ -907,6 +1048,16 @@
       });
     });
     document.getElementById('resultsTableBody').addEventListener('click', (e) => {
+      const actionBtn = e.target.closest('button[data-action^="scan-"]');
+      if (actionBtn) {
+        runScanAction(
+          Number(actionBtn.dataset.id),
+          actionBtn.dataset.action.slice(5),
+          actionBtn.dataset.name || '',
+          actionBtn,
+        );
+        return;
+      }
       const btn = e.target.closest('button[data-note]');
       if (!btn) return;
       document.getElementById('noteModalText').textContent = btn.dataset.note || '';

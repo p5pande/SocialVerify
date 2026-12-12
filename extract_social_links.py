@@ -22,6 +22,7 @@ import csv
 import json
 import os
 import re
+import sqlite3
 import time
 import xml.etree.ElementTree as ET
 from collections import deque
@@ -55,6 +56,115 @@ UA_BROWSER = UA_REQUESTS["User-Agent"]
 MAX_PAGES = 12
 TIMEOUT = 20
 LOGFILE = None
+
+
+class ScanControl:
+    def __init__(self, database_path, scan_id):
+        self.database_path = database_path
+        self.scan_id = scan_id
+        self.stopped = False
+
+    def _read_state(self):
+        connection = sqlite3.connect(self.database_path, timeout=5)
+        try:
+            return connection.execute(
+                "SELECT status, stop_requested FROM scans WHERE id = ?",
+                (self.scan_id,),
+            ).fetchone()
+        finally:
+            connection.close()
+
+    def checkpoint(self, state):
+        payload = json.dumps(state, ensure_ascii=False)
+        connection = sqlite3.connect(self.database_path, timeout=5)
+        try:
+            connection.execute(
+                "UPDATE scans SET checkpoint_json = ? WHERE id = ? "
+                "AND status IN ('running', 'pausing', 'paused')",
+                (payload, self.scan_id),
+            )
+            connection.commit()
+        finally:
+            connection.close()
+
+    def wait_for_resume(self, state):
+        self.checkpoint(state)
+        current = self._read_state()
+        if current is None:
+            self.stopped = True
+            return False
+
+        status, stop_requested = current
+        if stop_requested or status in ("stopping", "stopped", "failed"):
+            self.stopped = True
+            return False
+        if status not in ("running", "pausing", "paused"):
+            self.stopped = True
+            return False
+        if status == "pausing":
+            connection = sqlite3.connect(self.database_path, timeout=5)
+            try:
+                connection.execute(
+                    "UPDATE scans SET status = 'paused' "
+                    "WHERE id = ? AND status = 'pausing' AND stop_requested = 0",
+                    (self.scan_id,),
+                )
+                connection.commit()
+            finally:
+                connection.close()
+
+        while True:
+            time.sleep(0.25)
+            current = self._read_state()
+            if current is None:
+                self.stopped = True
+                return False
+            status, stop_requested = current
+            if stop_requested or status in ("stopping", "stopped", "failed"):
+                self.stopped = True
+                return False
+            if status == "running":
+                return True
+            if status not in ("pausing", "paused"):
+                self.stopped = True
+                return False
+
+
+def acquire_scan_process_lock(path):
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    handle = open(path, "a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            handle.seek(0, os.SEEK_END)
+            if handle.tell() == 0:
+                handle.write(b"\0")
+                handle.flush()
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as exc:
+        handle.close()
+        raise RuntimeError("Could not acquire the scan process lock") from exc
+    return handle
+
+
+def release_scan_process_lock(handle):
+    if os.name == "nt":
+        import msvcrt
+
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+    handle.close()
+
 
 SHARE_PATTERNS = (
     r"/sharer(?:/|$)", r"/intent/", r"/share(?:/|$|\?)",
@@ -461,7 +571,7 @@ def check_destination(url, browser=False):
         return None, url, False, f"destination check failed: {type(exc).__name__}: {exc}"
 
 
-def scan_company(company, website, browser=False, max_pages=MAX_PAGES):
+def scan_company(company, website, browser=False, max_pages=MAX_PAGES, control=None, output_path=None):
     today = str(date.today())
     rows = []
     website = normalize_url(website)
@@ -481,7 +591,38 @@ def scan_company(company, website, browser=False, max_pages=MAX_PAGES):
     safe_company = re.sub(r"[^A-Za-z0-9_-]+", "_", company).strip("_") or "Company"
     screenshot_file = os.path.join("03_Screenshots", safe_company, "website_home.png") if browser else None
 
+    def checkpoint(stage, platform_index=None):
+        if control is None:
+            return
+        control.checkpoint({
+            "stage": stage,
+            "queue": list(queue),
+            "attempted": sorted(attempted),
+            "pages_succeeded": pages_succeeded,
+            "sitemap_checked": sitemap_checked,
+            "candidates": candidates,
+            "home_final": home_final,
+            "last_block_reason": last_block_reason,
+            "last_error_reason": last_error_reason,
+            "platform_index": platform_index,
+            "rows": rows,
+        })
+
     while queue and len(attempted) < max_pages:
+        if control and not control.wait_for_resume({
+            "stage": "page",
+            "queue": list(queue),
+            "attempted": sorted(attempted),
+            "pages_succeeded": pages_succeeded,
+            "sitemap_checked": sitemap_checked,
+            "candidates": candidates,
+            "home_final": home_final,
+            "last_block_reason": last_block_reason,
+            "last_error_reason": last_error_reason,
+            "platform_index": None,
+            "rows": rows,
+        }):
+            break
         current = queue.popleft()
         if current in attempted:
             continue
@@ -523,13 +664,33 @@ def scan_company(company, website, browser=False, max_pages=MAX_PAGES):
         except Exception as exc:
             last_error_reason = f"{type(exc).__name__}: {exc}"
             log("WARN", company, "SCAN", f"Could not scan {current}: {last_error_reason}")
+        checkpoint("page")
 
     if pages_succeeded == 0:
+        if control and control.stopped:
+            return rows
         reason = last_block_reason or last_error_reason or "No website page could be retrieved"
         log("WARN", company, "SUMMARY", f"All 6 platforms = Website Unavailable ({reason})")
         return [[company, website, today, p, "Website Unavailable", "", "", reason] for p in PLATFORMS]
 
-    for platform in PLATFORMS:
+    for platform_index, platform in enumerate(PLATFORMS):
+        if control and not control.wait_for_resume({
+            "stage": "verification",
+            "queue": list(queue),
+            "attempted": sorted(attempted),
+            "pages_succeeded": pages_succeeded,
+            "sitemap_checked": sitemap_checked,
+            "candidates": candidates,
+            "home_final": home_final,
+            "last_block_reason": last_block_reason,
+            "last_error_reason": last_error_reason,
+            "platform_index": platform_index,
+            "rows": rows,
+        }):
+            if output_path:
+                save(rows, output_path)
+            return rows
+
         if platform not in candidates:
             rows.append([
                 company, home_final, today, platform, "Not Found", "", "",
@@ -541,6 +702,9 @@ def scan_company(company, website, browser=False, max_pages=MAX_PAGES):
             status = "Found" if ok else "Unverified"
             details = f"{note}; method={method}; source={source_page}; HTTP={status_code}; final={final_url}"
             rows.append([company, home_final, today, platform, status, url, location, details])
+        checkpoint("verification", platform_index + 1)
+        if output_path:
+            save(rows, output_path)
 
     log("INFO", company, "SUMMARY", f"pages_succeeded={pages_succeeded} attempted={len(attempted)} found={sum(1 for r in rows if r[4] == 'Found')}")
     return rows
@@ -589,9 +753,15 @@ def main():
     ap.add_argument("--max-pages", type=int, default=MAX_PAGES)
     ap.add_argument("--out", default="02_Results/social_links_master.csv")
     ap.add_argument("--log", default="02_Results/run_log.txt")
+    ap.add_argument("--scan-id", type=int)
+    ap.add_argument("--database")
+    ap.add_argument("--python-lock")
     args = ap.parse_args()
     if args.max_pages < 1 or args.max_pages > 50:
         ap.error("--max-pages must be between 1 and 50")
+    control_options = (args.scan_id, args.database, args.python_lock)
+    if any(option is not None for option in control_options) and not all(option is not None for option in control_options):
+        ap.error("--scan-id, --database, and --python-lock must be provided together")
     os.makedirs(os.path.dirname(args.log) or ".", exist_ok=True)
     LOGFILE = args.log
     if args.browser:
@@ -605,14 +775,39 @@ def main():
         jobs = [(args.name.strip(), args.url.strip())]
     else:
         ap.error("Provide --input CSV or both --name and --url")
-    totals = {}
-    for company, url in jobs:
-        rows = scan_company(company, url, args.browser, args.max_pages)
-        save(rows, args.out)
-        for row in rows:
-            totals[row[4]] = totals.get(row[4], 0) + 1
-    log("INFO", "ALL", "SUMMARY", f"companies={len(jobs)} status_counts={totals}; output={args.out}")
-    print(f"Run validation: python validate_results.py {args.out}")
+    if args.scan_id is not None and args.scan_id <= 0:
+        ap.error("--scan-id must be a positive integer")
+
+    lock_handle = None
+    try:
+        control = None
+        if args.scan_id is not None:
+            if not os.path.isfile(args.database):
+                ap.error("The scan database does not exist")
+            lock_handle = acquire_scan_process_lock(args.python_lock)
+            control = ScanControl(args.database, args.scan_id)
+
+        totals = {}
+        for company, url in jobs:
+            rows = scan_company(
+                company,
+                url,
+                args.browser,
+                args.max_pages,
+                control=control,
+                output_path=args.out if control else None,
+            )
+            save(rows, args.out)
+            for row in rows:
+                totals[row[4]] = totals.get(row[4], 0) + 1
+            if control and control.stopped:
+                log("INFO", company, "STOP", "Scan stopped at the last completed operation")
+                break
+        log("INFO", "ALL", "SUMMARY", f"companies={len(jobs)} status_counts={totals}; output={args.out}")
+        print(f"Run validation: python validate_results.py {args.out}")
+    finally:
+        if lock_handle:
+            release_scan_process_lock(lock_handle)
 
 
 if __name__ == "__main__":

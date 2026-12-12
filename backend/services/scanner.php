@@ -44,14 +44,14 @@ function validate_scan_input(array $input): array
 }
 
 /**
- * Checks if an active (queued or running) scan already exists for the same company or URL.
+ * Checks if an active scan already exists for the same company or URL.
  */
 function find_active_scan(PDO $pdo, string $companyName, string $websiteUrl): ?array
 {
     $stmt = $pdo->prepare("
         SELECT id, company_name, website_url, status
         FROM scans
-        WHERE status IN ('queued', 'running')
+        WHERE status IN ('queued', 'running', 'pausing', 'paused', 'stopping')
           AND (LOWER(company_name) = LOWER(:company) OR LOWER(website_url) = LOWER(:url))
         ORDER BY id DESC
         LIMIT 1
@@ -95,10 +95,96 @@ function create_scan_job(PDO $pdo, string $companyName, string $websiteUrl, int 
     return $jobId;
 }
 
+function resolve_scan_job_file(string $relativePath): ?string
+{
+    $jobsRoot = realpath(PROJECT_ROOT . DIRECTORY_SEPARATOR . '02_Results' . DIRECTORY_SEPARATOR . 'jobs');
+    if (!$jobsRoot) {
+        return null;
+    }
+
+    $target = realpath(PROJECT_ROOT . DIRECTORY_SEPARATOR . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $relativePath));
+    $jobsRootPrefix = rtrim($jobsRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+    return $target && strpos($target, $jobsRootPrefix) === 0 && is_file($target) ? $target : null;
+}
+
+function refresh_scan_process_state(PDO $pdo, int $jobId): ?array
+{
+    $stmt = $pdo->prepare('SELECT * FROM scans WHERE id = :id');
+    $stmt->execute([':id' => $jobId]);
+    $scan = $stmt->fetch();
+    $stmt->closeCursor();
+    if (!$scan) {
+        return null;
+    }
+
+    $workerActive = scan_process_is_active($jobId, 'worker');
+    $pythonActive = scan_process_is_active($jobId, 'python');
+    $createdAt = strtotime((string)$scan['created_at']);
+    $queuedWorkerExpired = $createdAt === false || time() - $createdAt >= 15;
+
+    if ($scan['status'] === 'stopping' && !$workerActive && !$pythonActive) {
+        $csvPath = resolve_scan_job_file((string)($scan['csv_path'] ?? ''));
+        $rows = $csvPath ? parse_scanner_csv($csvPath) : [];
+        import_scan_results($pdo, $jobId, $rows, (string)($scan['stdout_log'] ?? ''), (string)($scan['stderr_log'] ?? ''), 'stopped');
+    } elseif ($scan['status'] === 'queued' && !$workerActive && !$pythonActive && $queuedWorkerExpired) {
+        mark_scan_failed(
+            $pdo,
+            $jobId,
+            'The queued scan worker is no longer available; the scan was not started.',
+            (string)($scan['stdout_log'] ?? ''),
+            (string)($scan['stderr_log'] ?? '')
+        );
+    } elseif (in_array($scan['status'], ['running', 'pausing', 'paused'], true) && !$workerActive) {
+        mark_scan_failed(
+            $pdo,
+            $jobId,
+            'The scan worker is no longer available. Its last completed checkpoint was retained; the scan was not resumed.',
+            (string)($scan['stdout_log'] ?? ''),
+            (string)($scan['stderr_log'] ?? '')
+        );
+    }
+
+    $stmt->execute([':id' => $jobId]);
+    $scan = $stmt->fetch();
+    $stmt->closeCursor();
+    return $scan ?: null;
+}
+
 /**
  * Launches backend/worker.php asynchronously so the HTTP request returns immediately.
  */
-function launch_background_worker(int $jobId): bool
+function scan_process_lock_path(int $jobId, string $process): string
+{
+    if (!in_array($process, ['worker', 'python'], true)) {
+        throw new InvalidArgumentException('Invalid scan process type.');
+    }
+
+    return PROJECT_ROOT . DIRECTORY_SEPARATOR . '02_Results' . DIRECTORY_SEPARATOR . 'jobs'
+        . DIRECTORY_SEPARATOR . 'scan_' . $jobId . '.' . $process . '.lock';
+}
+
+function scan_process_is_active(int $jobId, string $process): bool
+{
+    $path = scan_process_lock_path($jobId, $process);
+    if (!is_file($path)) {
+        return false;
+    }
+
+    $handle = fopen($path, 'c+');
+    if ($handle === false) {
+        throw new RuntimeException('Unable to inspect scan process lock.');
+    }
+
+    $locked = flock($handle, LOCK_EX | LOCK_NB);
+    if ($locked) {
+        flock($handle, LOCK_UN);
+    }
+    fclose($handle);
+
+    return !$locked;
+}
+
+function launch_background_worker(PDO $pdo, int $jobId): bool
 {
     $workerScript = PROJECT_ROOT . DIRECTORY_SEPARATOR . 'backend' . DIRECTORY_SEPARATOR . 'worker.php';
     if (!is_file($workerScript)) {
@@ -107,24 +193,55 @@ function launch_background_worker(int $jobId): bool
 
     $jobsDir = PROJECT_ROOT . DIRECTORY_SEPARATOR . '02_Results' . DIRECTORY_SEPARATOR . 'jobs';
     if (!is_dir($jobsDir)) {
-        mkdir($jobsDir, 0775, true);
+        if (!mkdir($jobsDir, 0775, true) && !is_dir($jobsDir)) {
+            return false;
+        }
+    }
+
+    $workerToken = bin2hex(random_bytes(24));
+    $tokenStmt = $pdo->prepare("
+        UPDATE scans SET worker_token = :token
+        WHERE id = :id AND status IN ('queued', 'running') AND stop_requested = 0
+    ");
+    $tokenStmt->execute([':token' => $workerToken, ':id' => $jobId]);
+    if ($tokenStmt->rowCount() !== 1) {
+        return false;
     }
 
     $phpBin = PHP_BINARY ?: 'php';
 
     if (PHP_OS_FAMILY === 'Windows') {
-        $cmd = 'start "" /B ' . escapeshellarg($phpBin) . ' ' . escapeshellarg($workerScript) . ' ' . $jobId . ' > NUL 2>&1';
+        $cmd = 'start "" /B ' . escapeshellarg($phpBin) . ' ' . escapeshellarg($workerScript)
+            . ' ' . $jobId . ' ' . escapeshellarg($workerToken) . ' > NUL 2>&1';
         $handle = popen($cmd, 'r');
         if ($handle === false) {
+            $pdo->prepare('UPDATE scans SET worker_token = NULL WHERE id = :id AND worker_token = :token')
+                ->execute([':id' => $jobId, ':token' => $workerToken]);
             return false;
         }
         pclose($handle);
-        return true;
+    } else {
+        $cmd = escapeshellarg($phpBin) . ' ' . escapeshellarg($workerScript) . ' ' . $jobId . ' '
+            . escapeshellarg($workerToken) . ' > /dev/null 2>&1 &';
+        exec($cmd, $output, $code);
+        if ($code !== 0) {
+            $pdo->prepare('UPDATE scans SET worker_token = NULL WHERE id = :id AND worker_token = :token')
+                ->execute([':id' => $jobId, ':token' => $workerToken]);
+            return false;
+        }
     }
 
-    $cmd = escapeshellarg($phpBin) . ' ' . escapeshellarg($workerScript) . ' ' . $jobId . ' > /dev/null 2>&1 &';
-    exec($cmd, $output, $code);
-    return $code === 0;
+    $deadline = microtime(true) + 5;
+    do {
+        if (scan_process_is_active($jobId, 'worker')) {
+            return true;
+        }
+        usleep(100000);
+    } while (microtime(true) < $deadline);
+
+    $pdo->prepare('UPDATE scans SET worker_token = NULL WHERE id = :id AND worker_token = :token')
+        ->execute([':id' => $jobId, ':token' => $workerToken]);
+    return false;
 }
 
 /**
@@ -149,14 +266,11 @@ function run_scanner_process(PDO $pdo, int $jobId): void
     $stmt = $pdo->prepare('SELECT * FROM scans WHERE id = :id');
     $stmt->execute([':id' => $jobId]);
     $scan = $stmt->fetch();
+    $stmt->closeCursor();
 
     if (!$scan) {
         return;
     }
-
-    $startedAt = date('Y-m-d H:i:s');
-    $pdo->prepare("UPDATE scans SET status = 'running', started_at = :started_at WHERE id = :id")
-        ->execute([':started_at' => $startedAt, ':id' => $jobId]);
 
     $scriptPath = PROJECT_ROOT . DIRECTORY_SEPARATOR . 'extract_social_links.py';
     if (!is_file($scriptPath)) {
@@ -194,6 +308,12 @@ function run_scanner_process(PDO $pdo, int $jobId): void
     $cmdParts[] = escapeshellarg($relCsvPath);
     $cmdParts[] = '--log';
     $cmdParts[] = escapeshellarg($relLogPath);
+    $cmdParts[] = '--scan-id';
+    $cmdParts[] = (string)$jobId;
+    $cmdParts[] = '--database';
+    $cmdParts[] = escapeshellarg(DB_PATH);
+    $cmdParts[] = '--python-lock';
+    $cmdParts[] = escapeshellarg(scan_process_lock_path($jobId, 'python'));
 
     $command = implode(' ', $cmdParts);
 
@@ -216,6 +336,16 @@ function run_scanner_process(PDO $pdo, int $jobId): void
     fclose($pipes[2]);
 
     $exitCode = proc_close($process);
+
+    $stateStmt = $pdo->prepare('SELECT status, stop_requested FROM scans WHERE id = :id');
+    $stateStmt->execute([':id' => $jobId]);
+    $latestState = $stateStmt->fetch();
+    $stateStmt->closeCursor();
+    if ($latestState && ($latestState['status'] === 'stopping' || (int)$latestState['stop_requested'] === 1)) {
+        $rows = is_file($absCsvPath) ? parse_scanner_csv($absCsvPath) : [];
+        import_scan_results($pdo, $jobId, $rows, $stdout, $stderr, 'stopped');
+        return;
+    }
 
     if ($exitCode !== 0) {
         $errMsg = trim($stderr) !== '' ? trim($stderr) : (trim($stdout) !== '' ? trim($stdout) : "Python exited with code {$exitCode}");
@@ -279,7 +409,7 @@ function parse_scanner_csv(string $filePath): array
 /**
  * Stores parsed CSV rows into scan_results without duplicating records, and updates scan summary.
  */
-function import_scan_results(PDO $pdo, int $jobId, array $rows, string $stdout, string $stderr): void
+function import_scan_results(PDO $pdo, int $jobId, array $rows, string $stdout, string $stderr, ?string $statusOverride = null): void
 {
     $linksFound = 0;
     $missingLinks = 0;
@@ -333,17 +463,19 @@ function import_scan_results(PDO $pdo, int $jobId, array $rows, string $stdout, 
             && preg_match('/\[WARN\s*\].*\[SCAN\]\s+(Could not scan\s+.+)/i', $stdout, $warnMatch)
         );
 
-        $finalStatus = ($allUnavailable || $homepageFetchFailed) ? 'failed' : 'completed';
-        $errorMessage = null;
-        if ($allUnavailable) {
-            $firstReason = trim((string)($rows[0]['Notes'] ?? ''));
-            $errorMessage = $firstReason !== ''
-                ? "Website unavailable: {$firstReason}"
-                : 'Website unavailable: no pages could be retrieved from the target URL.';
-        } elseif ($homepageFetchFailed) {
-            $errorMessage = trim($warnMatch[1]);
-            $pdo->prepare("UPDATE scan_results SET status = 'Website Unavailable', notes = :notes WHERE scan_id = :scan_id")
-                ->execute([':notes' => $errorMessage, ':scan_id' => $jobId]);
+        $finalStatus = $statusOverride ?? (($allUnavailable || $homepageFetchFailed) ? 'failed' : 'completed');
+        $errorMessage = $statusOverride === 'stopped' ? 'Scan stopped by user.' : null;
+        if ($statusOverride === null) {
+            if ($allUnavailable) {
+                $firstReason = trim((string)($rows[0]['Notes'] ?? ''));
+                $errorMessage = $firstReason !== ''
+                    ? "Website unavailable: {$firstReason}"
+                    : 'Website unavailable: no pages could be retrieved from the target URL.';
+            } elseif ($homepageFetchFailed) {
+                $errorMessage = trim($warnMatch[1]);
+                $pdo->prepare("UPDATE scan_results SET status = 'Website Unavailable', notes = :notes WHERE scan_id = :scan_id")
+                    ->execute([':notes' => $errorMessage, ':scan_id' => $jobId]);
+            }
         }
 
         $updateStmt = $pdo->prepare("
@@ -355,7 +487,9 @@ function import_scan_results(PDO $pdo, int $jobId, array $rows, string $stdout, 
                 stdout_log = :stdout,
                 stderr_log = :stderr,
                 error_message = :error_message,
-                completed_at = :completed_at
+                completed_at = :completed_at,
+                stop_requested = 0,
+                worker_token = NULL
             WHERE id = :id
         ");
         $updateStmt->execute([
@@ -373,6 +507,9 @@ function import_scan_results(PDO $pdo, int $jobId, array $rows, string $stdout, 
         $pdo->commit();
     } catch (Throwable $e) {
         $pdo->rollBack();
+        $importError = 'Database import failed at line ' . $e->getLine() . ': ' . $e->getMessage();
+        $stderr .= "\n" . $importError;
+        fwrite(STDERR, $importError . PHP_EOL);
         mark_scan_failed($pdo, $jobId, 'Database import failed: ' . $e->getMessage(), $stdout, $stderr);
     }
 }
@@ -389,7 +526,9 @@ function mark_scan_failed(PDO $pdo, int $jobId, string $errorMessage, string $st
             error_message = :error_message,
             stdout_log = :stdout,
             stderr_log = :stderr,
-            completed_at = :completed_at
+            completed_at = :completed_at,
+            stop_requested = 0,
+            worker_token = NULL
         WHERE id = :id
     ");
     $stmt->execute([

@@ -637,7 +637,8 @@ select:focus-visible {
 }
 
 .badge-found,
-.badge-completed {
+.badge-completed,
+.badge-paused {
   background: var(--status-found-bg);
   color: var(--status-found);
 }
@@ -654,15 +655,34 @@ select:focus-visible {
 }
 
 .badge-website-unavailable,
-.badge-failed {
+.badge-failed,
+.badge-stopped {
   background: var(--status-unavailable-bg);
   color: var(--status-unavailable);
 }
 
 .badge-running,
+.badge-pausing,
+.badge-stopping,
 .badge-info {
   background: var(--status-running-bg);
   color: var(--status-running);
+}
+
+.scan-row-actions,
+.scan-action-buttons {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.scan-row-actions {
+  flex-direction: column;
+  min-width: 128px;
+}
+
+.scan-action-buttons {
+  flex-wrap: wrap;
 }
 
 /* Forms & Filters */
